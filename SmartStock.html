@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartStock | Predictive Inventory Analytics</title>
+<style>
+:root{--green:#16834a;--dark:#123b2a;--bg:#f3f7f4;--line:#dfe9e1;--muted:#718078}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#203027}
+header{background:linear-gradient(110deg,#103d2a,#16834a);color:#fff;padding:17px 25px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800}.brand small{display:block;font-size:10px;letter-spacing:1.4px;font-weight:500}
+nav{background:#fff;padding:0 22px;display:flex;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;padding:15px 0;color:#52675b;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
+nav button.active{color:var(--green);border-color:var(--green)}
+main{max-width:1200px;margin:24px auto;padding:0 17px}.hidden{display:none!important}
+h1{margin:0;color:var(--dark);font-size:26px}h2{color:var(--dark);font-size:17px;margin:0 0 13px}.sub,.muted{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:19px 0}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;margin-bottom:15px;box-shadow:0 2px 8px #183d2910}
+.label{font-size:12px;color:var(--muted)}.value{font-size:28px;font-weight:800;color:var(--dark)}
+.btn{border:0;background:var(--green);color:#fff;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:650;text-decoration:none;display:inline-block}
+.btn.light{background:#e6f3ea;color:var(--dark)}.btn.danger{background:#a9433c}
+input,select{border:1px solid #ccd9cf;border-radius:7px;padding:10px;font:inherit;max-width:100%}
+.formrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;background:#f1f7f2;color:#345342;padding:11px}td{padding:10px;border-bottom:1px solid #edf2ee}
+.scroll{overflow:auto}.pill{display:inline-block;border-radius:30px;padding:3px 9px;background:#e7f5eb;color:#17623a;font-size:11px;font-weight:700}.pill.warn{background:#fff0dc;color:#8b5511}
+.flash{padding:11px;border-radius:8px;background:#e6f4ea;margin:10px 0}.flash.error{background:#fde8e6;color:#a3312c}
+.loginwrap{min-height:75vh;display:grid;place-items:center}.loginbox{background:white;border:1px solid var(--line);border-radius:16px;padding:30px;width:min(410px,100%);box-shadow:0 8px 28px #123b2a12}
+.loginbox input{width:100%;margin:5px 0 14px}.loginbox .btn{width:100%}
+footer{text-align:center;color:#89958d;padding:25px}
+#toast{position:fixed;right:18px;bottom:18px;background:#123b2a;color:white;padding:12px 17px;border-radius:9px;display:none;z-index:5}
+canvas{width:100%;height:auto;display:block}
+@media(max-width:750px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:15px}.value{font-size:23px}}
+@media(max-width:430px){.cards{grid-template-columns:1fr 1fr}.brand{font-size:18px}}
+nav{position:fixed;top:0;left:0;bottom:0;width:220px;flex-direction:column;flex-wrap:nowrap;gap:5px;padding:20px 12px;background:var(--dark);border:0;overflow:auto;z-index:4}
+nav button{text-align:left;padding:12px 14px;color:#d5e8dc;border:0;border-radius:8px}nav button.active{background:var(--green);color:#fff}
+#app header,#app main,#app footer{margin-left:220px}#app main{padding:0 22px;max-width:1240px}
+@media(max-width:750px){nav{position:sticky;right:0;bottom:auto;width:auto;flex-direction:row;padding:8px;overflow-x:auto}nav button{white-space:nowrap}#app header,#app main,#app footer{margin-left:0}}
+#printInfo{display:none}
+@media print{
+@page{size:A4 landscape;margin:12mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#fff;font-size:12px}
+nav,#toast,#loginScreen,.btn,form,input,#products .panel:first-of-type,#datasets .panel:nth-of-type(2){display:none!important}
+#app header,#app main,#app footer{margin-left:0}
+#app header{background:none;color:var(--dark);padding:0 0 8px;border-bottom:2px solid var(--green)}
+#app main{max-width:none;margin:12px 0;padding:0}
+#printInfo{display:block;color:var(--muted);margin:0 0 8px}
+.cards{grid-template-columns:repeat(4,1fr)}
+.card,.panel{box-shadow:none}
+.card,tr,canvas,h1,h2{break-inside:avoid}
+h1,h2{break-after:avoid}
+.scroll{overflow:visible}
+thead{display:table-header-group}
+select{border:0;padding:0;appearance:none;-webkit-appearance:none;color:inherit}
+canvas{max-width:100%;max-height:150mm;object-fit:contain}
+#products th:last-child,#products td:last-child,#sale th:last-child,#logRows td:last-child:not([colspan]),#users th:last-child,#users td:last-child{display:none}
+footer,#sale .panel:first-of-type,#users .panel:first-of-type{display:none!important}
+}
+</style></head>
+<body>
+<div id="loginScreen" class="loginwrap"><div class="loginbox">
+<div class="brand" style="color:#123b2a">🌿 SmartStock<small style="color:#16834a">PREDICTIVE INVENTORY ANALYTICS</small></div>
+<h2 style="margin-top:25px">Sign in to your account</h2>
+<form id="loginForm"><label>Username</label><input id="username" autocomplete="username" required placeholder="Enter username"><label>Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Enter password"><button class="btn">Log In</button></form>
+<p class="muted" style="font-size:12px">Demo Admin: <b>admin / admin123</b><br>Demo Staff: <b>staff / staff123</b></p>
+<p class="muted" style="font-size:11px">Standalone HTML demonstration. Data is saved in this browser only.</p>
+</div></div>
+<div id="app" class="hidden">
+<header><div class="brand">🌿 SmartStock<small>PREDICTIVE INVENTORY ANALYTICS</small></div><div><span id="who"></span> &nbsp; <button class="btn light" onclick="window.print()">Print</button> <button class="btn light" onclick="logout()">Logout</button></div></header>
+<nav id="nav">
+<button data-page="dashboard" class="active">Dashboard</button><button data-page="forecast">Forecast</button><button data-page="sale">Record Sale</button><button data-page="products" class="adminOnly">Products & Stock</button><button data-page="datasets" class="adminOnly">Dataset Manager</button><button data-page="reports">Reports</button><button data-page="users" class="adminOnly">User Management</button>
+</nav>
+<main>
+<p id="printInfo"></p>
+<section id="dashboard" class="page"><h1>Inventory Overview</h1><p class="sub">Sales performance and predicted inventory demand.</p>
+<div class="cards"><div class="card"><div class="label">Products Tracked</div><div class="value" id="kProducts">0</div></div><div class="card"><div class="label">Current Stock Units</div><div class="value" id="kStock">0</div></div><div class="card"><div class="label">Recorded Sales Units</div><div class="value" id="kSales">0</div></div><div class="card"><div class="label">Predicted 7-Day Demand</div><div class="value" id="kDemand">0</div></div></div>
+<div class="panel"><h2>Stock vs 7-Day Predicted Demand (Top 8)</h2><p class="muted">Green = current stock; gold = predicted demand.</p><canvas id="dashChart" width="1000" height="260"></canvas></div><div class="panel"><h2>Inventory Alerts</h2><p id="alertText"></p><button class="btn" onclick="showPage('forecast')">View Forecast</button></div>
+<div class="panel"><h2>Top Predicted Demand</h2><div class="scroll"><table><thead><tr><th>Product</th><th>Department</th><th>Avg./Day</th><th>7-Day Demand</th><th>Stock</th><th>Reorder Gap</th></tr></thead><tbody id="topRows"></tbody></table></div></div></section>
+<section id="sale" class="page hidden"><h1>Record Sale</h1><div class="panel"><form id="saleForm" class="formrow"><select id="sProduct" required></select><input id="sQty" type="number" min="1" step="1" placeholder="Quantity sold" required><input id="sDate" type="date" required><button class="btn">Save Sale</button></form><p id="saleResult" class="muted">Saving a sale deducts stock and recomputes the forecast.</p></div><div class="panel"><h2>Recorded Sales</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Recorded by</th><th></th></tr></thead><tbody id="logRows"></tbody></table></div></div></section>
+<section id="forecast" class="page hidden"><h1>Demand Forecast</h1><p class="sub">Weighted Moving Average using the latest seven daily sales observations.</p>
+<div class="panel"><div class="formrow"><label>Forecast horizon &nbsp;<select id="horizon" onchange="renderForecast()"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label><span class="muted">Forecast = WMA × number of days</span></div></div>
+<div class="panel"><h2>Predicted Demand and Replenishment</h2><div class="scroll"><table><thead><tr><th>Product</th><th>Avg./Day</th><th>Predicted Demand</th><th>Current Stock</th><th>Safety Stock</th><th>Reorder Point</th><th>Suggested Reorder</th><th>Status</th></tr></thead><tbody id="forecastRows"></tbody></table></div></div>
+<div class="panel"><h2>Forecast Accuracy – Time-Ordered Holdout</h2><p class="muted">Last seven observations are tested one step ahead using only earlier observations.</p><div class="scroll"><table><thead><tr><th>Product</th><th>MAE</th><th>RMSE</th></tr></thead><tbody id="accuracyRows"></tbody></table></div></div>
+<div class="panel"><h2>Actual vs Predicted</h2><div class="formrow"><label>Product <select id="chartProduct" onchange="drawChart()"></select></label><label>Show last <select id="chartDays" onchange="drawChart()"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div><canvas id="chart" width="1000" height="280"></canvas><p id="chartInfo" class="flash"></p><p class="muted">Green = actual sales; gold = predicted from earlier days only. Hover a day to see its values.</p></div></section>
+<section id="products" class="page hidden"><h1>Products & Stock</h1><div class="panel"><h2>Add New Product</h2><form id="productForm" class="formrow"><input id="pCode" placeholder="Product code" required><input id="pName" placeholder="Product name" required><input id="pDept" placeholder="Department" required><input id="pStock" type="number" min="0" placeholder="Current stock" required><input id="pLead" type="number" min="1" max="60" value="3" title="Lead time in days" aria-label="Lead time in days" style="width:90px"> <span class="muted">lead days</span><button class="btn">Add Product</button></form></div><div class="panel"><h2>Inventory Records</h2><div class="scroll"><table><thead><tr><th>Code</th><th>Product</th><th>Department</th><th>Stock</th><th>Update Stock</th></tr></thead><tbody id="productRows"></tbody></table></div></div></section>
+<section id="datasets" class="page hidden"><h1>Dataset Manager</h1><div class="panel"><h2>Current Dataset</h2><p id="dataInfo" class="flash"></p><button class="btn light" onclick="downloadCSV()">Download Current Dataset CSV</button></div>
+<div class="panel"><h2>Import External CSV Dataset</h2><p>Upload your sales history (CSV, TSV or TXT). It needs a <b>date</b>, a <b>quantity sold</b>, and a <b>product code or name</b>. The file loads as soon as you choose it and replaces the current data.</p><input id="csvFile" onchange="importCSV()" type="file" accept=".csv,.tsv,.txt"><p class="muted">Each row should represent one product's sales on one date. For sources without stock-on-hand, update current stock in Products & Stock.</p></div>
+</section>
+<section id="users" class="page hidden"><h1>User Management</h1><div class="panel"><form id="userForm" class="formrow"><input id="uName" placeholder="Username" required><input id="uPass" type="password" minlength="6" placeholder="Password (6+ characters)" required><select id="uRole"><option value="staff">staff</option><option value="admin">admin</option></select><button class="btn">Add User</button></form></div><div class="panel"><table><thead><tr><th>Username</th><th>Role</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div></section>
+<section id="reports" class="page hidden"><h1>Reports & Decision Support</h1><div class="panel"><h2>Recommendations (next 7 days)</h2><ul id="advice"></ul></div><div class="panel"><div class="formrow"><button class="btn" onclick="downloadCSV()">Export Sales CSV</button><button class="btn" onclick="downloadForecast()">Export Forecast Report</button><button class="btn light" onclick="window.print()">Print Report</button></div><div class="scroll" style="margin-top:15px"><table><thead><tr><th>Product</th><th>7-Day Demand</th><th>Current Stock</th><th>Suggested Reorder</th><th>Status</th></tr></thead><tbody id="reportRows"></tbody></table></div></div></section>
+</main><footer>SmartStock · Predictive Inventory Analytics</footer></div><div id="toast"></div>
+<script>
+const DEMO=[
+['P001','Rice 5kg','Grocery',42,12],['P002','Cooking Oil 1L','Grocery',28,10],['P003','Instant Noodles','Grocery',95,20],['P004','Canned Sardines','Grocery',60,15],['P005','Fresh Milk 1L','Dairy',24,8],['P006','Egg Tray','Dairy',18,6],['P007','Laundry Detergent','Household',22,7],['P008','Bath Soap','Personal Care',38,10],['P009','Bottled Water 1L','Beverages',70,15],['P010','Coffee Sachet','Beverages',85,18]];
+const key='smartstock_html_v2';
+function makeInitial(){let products=[],sales=[];DEMO.forEach(([code,name,department,stock,avg])=>{products.push({code,name,department,stock});for(let d=0;d<56;d++){let weekly=[.92,.96,1,1.03,1.08,1.2,1.14][d%7],wave=1+.08*Math.sin((d+code.length)/3.2),qty=Math.max(0,Math.round(avg*weekly*wave));sales.push({date:new Date(Date.UTC(2026,9,1+d)).toISOString().slice(0,10),code,name,department,qty})}});return {products,sales}}
+let db=JSON.parse(localStorage.getItem(key)||'null')||makeInitial(),role=null;
+function store(mode,fn){return new Promise((ok,no)=>{let o=indexedDB.open('smartstock',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=no;o.onsuccess=()=>{let t=o.result.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=no}})}
+function save(){store('readwrite',x=>x.put(db,'db')).catch(()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch(e){toast('Data is loaded but could not be saved in this browser.')}})}
+store('readonly',x=>x.get('db')).then(v=>{if(v){db=v;if(role)renderAll()}}).catch(()=>{});
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();let u=document.getElementById('username').value,p=document.getElementById('password').value;if(Object.hasOwn(USERS,u)&&USERS[u].pw===p){role=USERS[u].role;me=u;renderUsers()}else{toast('Invalid username or password');return}document.getElementById('loginScreen').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('who').textContent=u+' · '+role;document.querySelectorAll('.adminOnly').forEach(x=>x.classList.toggle('hidden',role!=='admin'));renderAll()});
+function logout(){role=null;document.getElementById('app').classList.add('hidden');document.getElementById('loginScreen').classList.remove('hidden');document.getElementById('password').value=''}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function showPage(id){document.querySelectorAll('.page').forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='forecast')renderForecast()}
+let HIST=null;
+function getHistory(code){if(!HIST){HIST=new Map();let by=new Map(),last='';db.sales.forEach(r=>{if(!by.has(r.code))by.set(r.code,{});let m=by.get(r.code);m[r.date]=(m[r.date]||0)+Number(r.qty);if(r.date>last)last=r.date});
+by.forEach((m,c)=>{let v=[],first=Object.keys(m).sort()[0];for(let t=Date.parse(first);t<=Date.parse(last);t+=864e5)v.push(m[new Date(t).toISOString().slice(0,10)]||0);HIST.set(c,v)})}
+return HIST.get(code)||[]}
+function wma(v){let a=v.slice(-7),sum=0,weights=0;a.forEach((x,i)=>{sum+=x*(i+1);weights+=i+1});return weights?sum/weights:0}
+function metrics(v){if(v.length<10)return null;let errors=[];for(let i=v.length-7;i<v.length;i++)errors.push(v[i]-wma(v.slice(0,i)));return {mae:errors.reduce((a,b)=>a+Math.abs(b),0)/errors.length,rmse:Math.sqrt(errors.reduce((a,b)=>a+b*b,0)/errors.length)}}
+function forecast(days=7){return db.products.map(p=>{let h=getHistory(p.code),avg=wma(h),pred=Math.round(avg*days),m=metrics(h),lead=p.lead||3,safety=Math.ceil(1.65*(m?m.rmse:0)*Math.sqrt(lead)),rop=Math.ceil(avg*lead)+safety,gap=rop>0&&p.stock<=rop?Math.max(0,pred+safety-p.stock):0;return {p,avg,pred,gap,safety,rop,m,hist:h}}).sort((a,b)=>b.pred-a.pred)}
+function renderAll(){HIST=null;showInfo();renderSale();drawDash();let f=forecast(7),totalStock=db.products.reduce((a,p)=>a+Number(p.stock),0),totalSales=db.sales.reduce((a,s)=>a+Number(s.qty),0);document.getElementById('kProducts').textContent=db.products.length;document.getElementById('kStock').textContent=totalStock.toLocaleString();document.getElementById('kSales').textContent=totalSales.toLocaleString();document.getElementById('kDemand').textContent=f.reduce((a,x)=>a+x.pred,0).toLocaleString();document.getElementById('alertText').textContent=f.filter(x=>x.gap>0).length+' products are at or below their reorder point.';document.getElementById('topRows').innerHTML=f.slice(0,8).map(x=>`<tr><td>${esc(x.p.name)}</td><td>${esc(x.p.department)}</td><td>${x.avg.toFixed(1)}</td><td>${x.pred}</td><td>${x.p.stock}</td><td>${x.gap}</td></tr>`).join('');renderProducts();renderForecast();renderReports()}
+function renderProducts(){document.getElementById('productRows').innerHTML=db.products.map((p,i)=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.department)}</td><td>${p.stock}</td><td><button type="button" class="btn light" onclick="editProduct(${i})">Edit</button> <button type="button" class="btn danger" onclick="deleteProduct(${i})">Delete</button> <form onsubmit="updateStock(event,${i})" class="formrow"><input type="number" min="0" value="${p.stock}" id="stock${i}" style="width:90px"><button class="btn light">Save</button></form></td></tr>`).join('')}
+function updateStock(e,i){e.preventDefault();db.products[i].stock=Math.max(0,Number(document.getElementById('stock'+i).value));save();renderAll();toast('Stock updated')}
+let editing=null;
+document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();if(role!=='admin')return;
+let code=pCode.value.trim(),data={code,name:pName.value.trim(),department:pDept.value.trim(),stock:Math.max(0,Number(pStock.value)),lead:Math.max(1,Number(pLead.value)||3)};
+if(editing===null){if(db.products.some(p=>p.code.toLowerCase()===code.toLowerCase())){toast('Product code already exists');return}db.products.push(data)}
+else{let p=db.products.find(p=>p.code===editing);if(p){Object.assign(p,data);db.sales.forEach(r=>{if(r.code===editing){r.name=data.name;r.department=data.department}})}}
+toast(editing===null?'Product added':'Product updated');stopEdit();save();renderAll()});
+function stopEdit(){editing=null;document.getElementById('productForm').reset();pCode.readOnly=false;document.querySelector('#productForm button').textContent='Add Product'}
+function editProduct(i){let p=db.products[i];editing=p.code;pCode.value=p.code;pCode.readOnly=true;pName.value=p.name;pDept.value=p.department;pStock.value=p.stock;pLead.value=p.lead||3;document.querySelector('#productForm button').textContent='Save Changes';document.getElementById('productForm').scrollIntoView()}
+function lastDate(){return db.sales.reduce((m,r)=>r.date>m?r.date:m,'')||new Date().toISOString().slice(0,10)}
+function renderSale(){document.getElementById('logRows').innerHTML=(db.log||[]).slice(0,50).map((l,i)=>`<tr><td>${l.date}</td><td>${esc(l.name)}</td><td>${l.qty}</td><td>${esc(l.by)}</td><td><button class="btn danger" onclick="undoSale(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No sales recorded yet.</td></tr>';let sel=document.getElementById('sProduct'),keep=sel.value,d=document.getElementById('sDate');sel.innerHTML=db.products.map(p=>`<option value="${esc(p.code)}">${esc(p.name)} (stock ${p.stock})</option>`).join('');if(db.products.some(p=>p.code===keep))sel.value=keep;d.max=new Date(Date.parse(lastDate())+864e5).toISOString().slice(0,10);d.value=lastDate()}
+document.getElementById('saleForm').addEventListener('submit',e=>{e.preventDefault();if(!role)return;
+let p=db.products.find(p=>p.code===sProduct.value),qty=Number(sQty.value),date=sDate.value;
+if(!p||!Number.isInteger(qty)||qty<1)return;if(qty>p.stock){toast('Not enough stock. Admin can add stock in Products & Stock.');return}
+let r=db.sales.find(r=>r.code===p.code&&r.date===date);if(r)r.qty=Number(r.qty)+qty;else db.sales.push({date,code:p.code,name:p.name,department:p.department,qty});
+p.stock-=qty;(db.log=db.log||[]).unshift({date,code:p.code,name:p.name,qty,by:me});save();renderAll();sQty.value='';document.getElementById('saleResult').textContent=`Saved: ${qty} x ${p.name} on ${date}. Stock left: ${p.stock}.`;toast('Sale recorded')});
+function drawDash(){let c=document.getElementById('dashChart'),ctx=c.getContext('2d'),top=forecast(7).slice(0,8);ctx.clearRect(0,0,c.width,c.height);if(!top.length)return;
+let max=Math.max(1,...top.map(x=>Math.max(x.pred,x.p.stock))),step=c.width/top.length;ctx.font='12px Arial';ctx.textAlign='center';
+top.forEach((x,i)=>{[[x.p.stock,'#16834a',.14],[x.pred,'#e2a23a',.5]].forEach(([v,color,off])=>{let h=v/max*200,l=i*step+step*off;ctx.fillStyle=color;ctx.fillRect(l,225-h,step*.34,h);ctx.fillStyle='#26352c';ctx.fillText(v,l+step*.17,220-h)});ctx.fillText(x.p.name.slice(0,16),i*step+step/2,245)})}
+function renderForecast(){if(!db)return;let days=Number(document.getElementById('horizon').value||7),f=forecast(days);document.getElementById('forecastRows').innerHTML=f.slice(0,300).map(x=>`<tr><td>${esc(x.p.name)}</td><td>${x.avg.toFixed(2)}</td><td>${x.pred}</td><td>${x.p.stock}</td><td>${x.safety}</td><td>${x.rop}</td><td>${x.gap}</td><td><span class="pill ${x.gap?'warn':''}">${x.gap?'Reorder':'Sufficient'}</span></td></tr>`).join('');document.getElementById('accuracyRows').innerHTML=f.map(x=>`<tr><td>${esc(x.p.name)}</td><td>${x.m?x.m.mae.toFixed(2):'Insufficient history'}</td><td>${x.m?x.m.rmse.toFixed(2):'Insufficient history'}</td></tr>`).join('');drawChart()}
+function drawChart(){let sel=document.getElementById('chartProduct'),c=document.getElementById('chart'),info=document.getElementById('chartInfo'),ctx=c.getContext('2d');
+let list=db.products.filter(p=>getHistory(p.code).length>=8),keep=sel.value;
+sel.innerHTML=list.map(p=>`<option value="${esc(p.code)}">${esc(p.name)}</option>`).join('');if(list.some(p=>p.code===keep))sel.value=keep;
+ctx.clearRect(0,0,c.width,c.height);c.onmousemove=null;c.title='';
+if(!list.length){info.textContent='Not enough history: a product needs at least 8 days of sales data.';return}
+let v=getHistory(sel.value),n=Math.min(Number(document.getElementById('chartDays').value),v.length-7),start=v.length-n;
+let actual=v.slice(start),pred=actual.map((_,i)=>wma(v.slice(0,start+i))),last=Date.parse(db.sales.reduce((m,r)=>r.date>m?r.date:m,''));
+let dates=actual.map((_,i)=>new Date(last-(n-1-i)*864e5).toISOString().slice(5,10)),max=Math.max(1,...actual,...pred)*1.15,left=50,base=250,h=220,step=(c.width-left)/n;
+ctx.font='12px Arial';ctx.textAlign='right';ctx.strokeStyle='#e1e9e3';
+for(let i=0;i<=4;i++){let y=base-h*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(c.width,y);ctx.stroke();ctx.fillStyle='#53675b';ctx.fillText(Math.round(max*i/4),left-6,y+4)}
+ctx.textAlign='center';
+actual.forEach((a,i)=>{[[a,'#16834a',.15],[pred[i],'#e2a23a',.52]].forEach(([q,color,off])=>{let bh=q/max*h,x=left+i*step+step*off;ctx.fillStyle=color;ctx.fillRect(x,base-bh,step*.33,bh);if(n<=14){ctx.fillStyle='#26352c';ctx.fillText(Math.round(q),x+step*.165,base-bh-4)}});
+if(n<=14||i%3===0){ctx.fillStyle='#53675b';ctx.fillText(dates[i],left+i*step+step/2,270)}});
+let mae=actual.reduce((t,a,i)=>t+Math.abs(a-pred[i]),0)/n,total=actual.reduce((t,a)=>t+a,0),guess=pred.reduce((t,a)=>t+a,0);
+info.textContent=`Last ${n} days: actual ${total} units, predicted ${Math.round(guess)} units. Average error ${mae.toFixed(1)} units per day.`;
+c.onmousemove=e=>{let r=c.getBoundingClientRect(),i=Math.floor(((e.clientX-r.left)*c.width/r.width-left)/step);c.title=i>=0&&i<n?`${dates[i]}: actual ${actual[i]}, predicted ${pred[i].toFixed(1)}`:''}}
+function renderReports(){let f=forecast(7),need=f.filter(x=>x.gap).sort((a,b)=>a.p.stock/(a.avg||1)-b.p.stock/(b.avg||1));
+document.getElementById('advice').innerHTML=need.slice(0,10).map(x=>`<li><b>${esc(x.p.name)}</b>: order ${x.gap} units. Stock of ${x.p.stock} lasts about ${(x.p.stock/(x.avg||1)).toFixed(1)} days.</li>`).join('')||'<li>No product needs reordering right now.</li>';document.getElementById('reportRows').innerHTML=f.slice(0,300).map(x=>`<tr><td>${esc(x.p.name)}</td><td>${x.pred}</td><td>${x.p.stock}</td><td>${x.gap}</td><td><span class="pill ${x.gap?'warn':''}">${x.gap?'Reorder':'Sufficient'}</span></td></tr>`).join('')}
+let me='',USERS={admin:{pw:'admin123',role:'admin'},staff:{pw:'staff123',role:'staff'}};
+try{USERS=JSON.parse(localStorage.getItem('smartstock_users'))||USERS}catch(e){}
+function saveUsers(){try{localStorage.setItem('smartstock_users',JSON.stringify(USERS))}catch(e){toast('Users could not be saved in this browser.')}renderUsers()}
+function renderUsers(){document.getElementById('userRows').innerHTML=Object.keys(USERS).map((u,i)=>`<tr><td>${esc(u)}</td><td>${USERS[u].role}</td><td>${u===me?'(you)':`<button class="btn danger" onclick="deleteUser(${i})">Delete</button>`}</td></tr>`).join('')}
+function deleteUser(i){let u=Object.keys(USERS)[i];if(role!=='admin'||u===me||!confirm('Delete user '+u+'?'))return;delete USERS[u];saveUsers()}
+document.getElementById('userForm').addEventListener('submit',e=>{e.preventDefault();if(role!=='admin')return;let u=uName.value.trim();if(!u||Object.hasOwn(USERS,u)){toast('Choose a different username');return}USERS[u]={pw:uPass.value,role:uRole.value};e.target.reset();saveUsers();toast('User added')});
+function undoSale(i){let l=db.log[i];if(!l||!confirm('Delete this sale and return the stock?'))return;let r=db.sales.find(r=>r.code===l.code&&r.date===l.date),p=db.products.find(p=>p.code===l.code);if(r)r.qty-=l.qty;if(p)p.stock+=l.qty;db.log.splice(i,1);save();renderAll();toast('Sale deleted')}
+function downloadForecast(){let rows=[['code','product','avg_per_day','demand_7_days','stock','safety_stock','reorder_point','suggested_order'],...forecast(7).map(x=>[x.p.code,x.p.name,x.avg.toFixed(2),x.pred,x.p.stock,x.safety,x.rop,x.gap])];let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='smartstock_forecast.csv';a.click()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function downloadCSV(){let rows=[['date','product_id','product_name','department','units_sold','current_stock']];db.sales.forEach(s=>{let p=db.products.find(p=>p.code===s.code);rows.push([s.date,s.code,s.name,s.department,s.qty,p?p.stock:0])});let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='smartstock_dataset.csv';a.click();URL.revokeObjectURL(a.href)}
+function readRows(text){text=text.replace(/^\uFEFF/,'');let head=text.split('\n')[0],d=[',',';','\t'].sort((a,b)=>head.split(b).length-head.split(a).length)[0],rows=[],r=[],v='',q=false;
+for(let i=0;i<text.length;i++){let c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"'&&!v)q=true;else if(c===d){r.push(v);v=''}else if(c==='\n'){r.push(v);rows.push(r);r=[];v=''}else if(c!=='\r')v+=c}
+if(v||r.length){r.push(v);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
+const ALIAS={date:['date','invoicedate','orderdate','salesdate','transactiondate'],code:['productid','stockcode','productcode','sku','itemid','item','itemcode'],name:['productname','description','product','itemname','name'],dept:['department','category','productcategory'],qty:['unitssold','quantity','qty','sales','quantitysold','units'],stock:['currentstock','stock','inventorylevel','stocklevel','onhand'],invoice:['invoiceno','invoice']};
+function parseCSV(text){let rows=readRows(text);if(rows.length<2)throw Error('The file has no data rows.');
+let head=rows.shift().map(x=>x.toLowerCase().replace(/[^a-z]/g,'')),ix={};for(let k in ALIAS){let found=ALIAS[k].find(a=>head.includes(a));ix[k]=found?head.indexOf(found):-1}
+if(ix.date<0||ix.qty<0||(ix.code<0&&ix.name<0))throw Error('Needed columns: a date, a quantity sold, and a product code or name.');
+let get=(r,k)=>ix[k]<0?'':(r[ix[k]]||'').trim(),slash=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/,dayFirst=rows.some(r=>{let m=get(r,'date').match(slash);return m&&+m[1]>12});
+let toDate=t=>{let m=t.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/),y,mo,d;if(m)[,y,mo,d]=m;else{m=t.match(slash);if(!m)return null;mo=m[dayFirst?2:1];d=m[dayFirst?1:2];y=m[3].length===2?'20'+m[3]:m[3]}
+let iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;return Number.isFinite(Date.parse(iso))?iso:null};
+let daily=new Map(),prods=new Map(),old=new Map(db.products.map(p=>[p.code,p.stock])),skipped=0;
+rows.forEach(r=>{let code=get(r,'code')||get(r,'name'),date=toDate(get(r,'date')),raw=get(r,'qty').replace(/,/g,''),qty=Number(raw);
+if(!code||!date||!raw||!(qty>=0)||/^c/i.test(get(r,'invoice'))){skipped++;return}
+let p=prods.get(code);if(!p)prods.set(code,p={code,name:get(r,'name')||code,department:get(r,'dept')||'General',stock:old.get(code)||0,seen:''});
+let st=get(r,'stock');if(st&&date>=p.seen&&Number(st)>=0){p.stock=Number(st);p.seen=date}
+let k=code+'|'+date,it=daily.get(k);if(!it)daily.set(k,it={date,code,name:p.name,department:p.department,qty:0});it.qty+=qty});
+if(!daily.size)throw Error('No valid sales rows found. Check the date and quantity columns.');
+db={products:[...prods.values()].map(({seen,...p})=>p),sales:[...daily.values()]};
+return {imported:db.sales.length,skipped,hasStock:ix.stock>=0}}
+function importCSV(){if(role!=='admin'){toast('Admin access required');return}let input=document.getElementById('csvFile'),file=input.files[0];if(!file)return;
+if(!/\.(csv|tsv|txt)$/i.test(file.name)){toast('Excel files: use Save As > CSV first, then upload.');input.value='';return}
+toast('Reading '+file.name+'...');let reader=new FileReader();reader.onload=()=>{try{let x=parseCSV(reader.result);db.file=file.name;renderAll();save();
+toast(`Loaded ${x.imported} daily records, skipped ${x.skipped} rows.`+(x.hasStock?'':' No stock column: set stock in Products & Stock.'))}catch(e){toast(e.message)}input.value=''};reader.readAsText(file)}
+addEventListener('beforeprint',()=>{document.getElementById('printInfo').textContent=`Printed ${new Date().toLocaleString()} by ${me}`});
+function showInfo(){let d=db.sales.map(s=>s.date).sort();document.getElementById('dataInfo').textContent=`${db.file||'Built-in simulated demo data'}: ${db.products.length} products, ${db.sales.length} daily records${d.length?`, ${d[0]} to ${d[d.length-1]}`:''}.`}
+function deleteProduct(i){if(role!=='admin'||!confirm('Delete this product and its sales?'))return;let code=db.products[i].code;db.products.splice(i,1);db.sales=db.sales.filter(s=>s.code!==code);save();renderAll();toast('Product deleted')}
+</script></body></html>
